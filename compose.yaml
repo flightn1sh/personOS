@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: personOS
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random hex password}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U personOS"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      PERSONOS_TOKEN: ${PERSONOS_TOKEN:?Generate a token}
+      PERSONOS_DATABASE_URL: postgresql://personOS:${POSTGRES_PASSWORD}@db/personOS
+      PERSONOS_TIMEZONE: ${PERSONOS_TIMEZONE:-UTC}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8765/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  data:

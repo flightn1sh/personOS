@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>personOS</string>
+    <key>CFBundleExecutable</key><string>personOS</string>
+    <key>CFBundleIdentifier</key><string>org.personOS.companion</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSLocationUsageDescription</key><string>Check your Wi-Fi network to mute voice away from home.</string>
+    <key>NSLocationWhenInUseUsageDescription</key><string>Check your Wi-Fi network to mute voice away from home.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Listen for your wake phrase when you enable home voice.</string>
+    <key>NSSpeechRecognitionUsageDescription</key><string>Recognize voice commands on this Mac.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Reach your private personOS server.</string>
+</dict>
+</plist>

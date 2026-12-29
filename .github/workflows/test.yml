@@ -1,0 +1,52 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: clients/macos/build.sh
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: temporary
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: python -m unittest discover -s tests
+      - name: Check PostgreSQL and packaged dashboard
+        working-directory: /tmp
+        run: |
+          python - <<'PY'
+          from fastapi.testclient import TestClient
+          from personOS.api import create_app
+          import secrets
+          key = secrets.token_hex(32)
+          app = create_app("postgresql://postgres:temporary@localhost/postgres", key)
+          with TestClient(app, headers={"Authorization": "Bearer " + key}) as c:
+              assert "canvas" in c.get("/").text
+              c.post("/goals", json=dict(id="run",title="Running",unit="km")).raise_for_status()
+              for _ in range(2):
+                  c.post("/events", json=dict(kind="progress",title="Run",goal_id="run",external_id="a",value=2)).raise_for_status()
+              assert c.get("/today").json()["goals"][0]["progress"] == 2
+          PY
+      - name: Check dashboard with five goals on phone and desktop
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium --only-shell
+          export PERSONOS_TOKEN=$(openssl rand -hex 32)
+          personOS-api &
+          trap 'kill $!' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8765/health
+          node tests/dashboard.mjs

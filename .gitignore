@@ -1,0 +1,17 @@
+.local/
+.venv/
+.env*
+*.egg-info/
+__pycache__/
+build/
+*.db*
+*.sqlite*
+*.log
+*.pem
+*.key
+.DS_Store
+.swiftpm/
+.build/
+.pytest_cache/
+backups/
+node_modules/

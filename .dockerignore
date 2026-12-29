@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!personOS/
+!personOS/*.py
+!personOS/dashboard/
+!personOS/dashboard/index.html
+**/__pycache__
