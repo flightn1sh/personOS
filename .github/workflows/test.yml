@@ -4,14 +4,14 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: clients/macos/build.sh
       - name: Package signed companion
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: ditto -c -k --keepParent clients/macos/.build/personOS.app personOS.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: personOS-mac
@@ -29,7 +29,7 @@ jobs:
           - 5432:5432
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
