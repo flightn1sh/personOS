@@ -8,6 +8,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: clients/macos/build.sh
+      - name: Package signed companion
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: ditto -c -k --keepParent clients/macos/.build/personOS.app personOS.zip
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: personOS-mac
+          path: personOS.zip
+          if-no-files-found: error
+          retention-days: 7
   server:
     runs-on: ubuntu-latest
     services:
