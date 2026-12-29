@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS completions (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  tracker TEXT NOT NULL,
+  day TEXT NOT NULL,
+  initial_days INTEGER NOT NULL,
+  UNIQUE(tracker,day)
+);

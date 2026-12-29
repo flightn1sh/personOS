@@ -1,0 +1,8 @@
+{
+  "name": "personos-intervals",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-29",
+  "observability": {"enabled": true, "traces": {"enabled": true}},
+  "d1_databases": [{"binding":"DB","database_name":"personos-intervals","database_id":"REPLACE_WITH_D1_ID"}],
+  "vars": {"TIMEZONE":"UTC"}
+}
