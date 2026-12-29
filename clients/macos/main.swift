@@ -289,6 +289,19 @@ final class Companion: NSObject, NSApplicationDelegate {
     }
 }
 
+if CommandLine.arguments.dropFirst().first == "--open-link" {
+    guard let settings = loadSettings(),
+          let input = readLine(), input.utf8.count <= 32768,
+          let request = try? JSONDecoder().decode(LinkRequest.self, from: Data(input.utf8)),
+          let link = request.resolve(settings) else {
+        print("Check settings, HTTPS link and profile selection.")
+        exit(2)
+    }
+    let reply = openChrome(link)
+    print(reply)
+    exit(reply == "Opening it in Chrome." ? 0 : 1)
+}
+
 let app = NSApplication.shared
 let companion = Companion()
 app.delegate = companion

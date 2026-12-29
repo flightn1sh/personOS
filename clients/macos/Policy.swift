@@ -9,6 +9,7 @@ struct Settings: Decodable {
     var wakePhrase: String? = nil
     var aliases: [String: String]? = nil
     var intervals: [IntervalRule]? = nil
+    var chromeProfiles: [String: String]? = nil
     var valid: Bool {
         let url = PERSONOS_API_URL
         let loopback = ["localhost", "127.0.0.1"].contains(url.host ?? "")
@@ -83,4 +84,34 @@ func requestedTool(_ text: String, tools: [String: ToolLink], aliases: [String: 
         return matches.count == 1 ? matches.first : ""
     }
     return nil
+}
+
+// A one-shot local command. Never register a URL scheme or a network listener.
+struct LinkRequest: Decodable {
+    let url: String
+    let profile: String?
+
+    func resolve(_ settings: Settings) -> ToolLink? {
+        guard url.count <= 8192, !url.contains("\\"),
+              !url.unicodeScalars.contains(where: {
+                  CharacterSet.whitespacesAndNewlines.union(.controlCharacters).contains($0)
+              }),
+              let parts = URLComponents(string: url),
+              parts.scheme?.lowercased() == "https", parts.user == nil, parts.password == nil,
+              let host = parts.host?.lowercased(), !host.isEmpty,
+              let destination = parts.url, destination.host?.lowercased() == host else { return nil }
+        let tools = settings.tools ?? [:]
+        let matches = Set(tools.values.filter {
+            $0.url.host?.lowercased() == host
+        }.map { $0.email.lowercased() })
+        let email: String
+        if let key = profile {
+            guard let selected = settings.chromeProfiles?[key] ?? tools[key]?.email else { return nil }
+            email = selected
+        } else {
+            guard matches.count == 1, let selected = matches.first else { return nil }
+            email = selected
+        }
+        return ToolLink(url: destination, email: email)
+    }
 }

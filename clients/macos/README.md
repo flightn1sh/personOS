@@ -47,3 +47,9 @@ To connect an existing voice channel, route its recognized commands directly to 
 Add an `intervals` array to the local settings. Each rule has a stable unique `id`, a spoken `question`, an array of exact confirmation `phrases`, and a positive `initialDays` estimate. For example, use `[{"id":"filter","question":"Have you changed the filter?","phrases":["changed filter"],"initialDays":30}]`. Say the wake phrase followed by a configured confirmation to log today.
 
 The client checks the latest 1,000 interval records every five minutes while listening between 9 AM and 9 PM local time. It asks once per completion per Mac. After the second distinct date it uses the median of up to five observed gaps. Silence never counts as a completion. Duplicate confirmations on the same date share one event. These events are separate from goals.
+
+## Show a link from a local assistant
+
+Invoke the installed app executable with `--open-link` and send one JSON line on standard input, for example `{"url":"https://example.org/calendar/123"}`. A unique exact host match selects the configured tool account. For other sites supply a tool key or a profile alias, for example `{"url":"https://example.net/page","profile":"work"}`. Add aliases to the optional `chromeProfiles` object in mac.json, mapping each name to a signed-in Chrome email. Explicit selection overrides automatic matching.
+
+This command works with the microphone off. Only use it for links the user has asked to open. It accepts HTTPS and rejects embedded credentials. A successful exit indicates handoff to Chrome, without verifying page contents or the website login.

@@ -16,6 +16,11 @@ func openChrome(_ tool: ToolLink?) -> String {
     process.standardError = FileHandle.nullDevice
     do {
         try process.run()
+        // A running Chrome instance forwards the request and exits. A cold start stays alive.
+        for _ in 0..<10 where process.isRunning { Thread.sleep(forTimeInterval: 0.05) }
+        if !process.isRunning && process.terminationStatus != 0 {
+            return "Chrome rejected the request."
+        }
         return "Opening it in Chrome."
     } catch {
         return "I couldn't launch Chrome."

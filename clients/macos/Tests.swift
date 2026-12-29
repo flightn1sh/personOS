@@ -40,6 +40,19 @@ struct Tests {
         assert(tool.arguments(localState: duplicate) == nil)
         assert(ToolLink(url: tool.url, email: "other@example.org").arguments(localState: state) == nil)
         assert(ToolLink(url: URL(string: "http://example.org")!, email: tool.email).arguments(localState: state) == nil)
+        var links = Settings(PERSONOS_API_URL: settings.PERSONOS_API_URL, PERSONOS_TOKEN: "test",
+                             homeSSIDs: ["home"], homeBSSIDs: [], tools: tools)
+        links.chromeProfiles = ["work": "work@example.org"]
+        let path = "https://example.org/items/1?q=two%20words#part"
+        let deep = LinkRequest(url: path, profile: nil).resolve(links)
+        assert(deep?.url.absoluteString == path && deep?.email == "up@example.org")
+        assert(LinkRequest(url: path, profile: "unknown").resolve(links) == nil)
+        assert(LinkRequest(url: "https://other.example.org/", profile: "work").resolve(links)?.email == "work@example.org")
+        assert(LinkRequest(url: "https://example.org.fake.test/", profile: nil).resolve(links) == nil)
+        for bad in ["file:///etc/hosts", "javascript:alert(1)", "--version", "https://user@example.org/",
+                    "https://example.org/\\evil", "http://example.org/", "https://example.org/ a"] {
+            assert(LinkRequest(url: bad, profile: "work").resolve(links) == nil)
+        }
         let rule = IntervalRule(id: "filter", question: "Changed the filter?", phrases: ["changed filter"], initialDays: 20)
         assert(rule.matches("Changed filter."))
         assert(!rule.matches("I have not changed filter"))
