@@ -30,6 +30,7 @@ func loadSettings() -> Settings? {
 
 final class Companion: NSObject, NSApplicationDelegate {
     let voice = Voice()
+    var dashboard: Dashboard?
     let location = CLLocationManager()
     let network = NWPathMonitor()
     let wireless = CWWiFiClient.shared()
@@ -56,12 +57,14 @@ final class Companion: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
-        for item in [toggle, login] {
+        let show = NSMenuItem(title: "Open dashboard", action: #selector(openDashboard), keyEquivalent: "d")
+        for item in [show, toggle, login] {
             item.target = self
             menu.addItem(item)
         }
         menu.addItem(withTitle: "Quit personOS", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         status.menu = menu
+        openDashboard()
         if let phrase = settings?.wakePhrase { voice.wakePhrase = phrase }
         voice.allowed = { [weak self] in self?.allowed ?? false }
         voice.submit = { [weak self] text, done in self?.send(text, done) }
@@ -78,6 +81,12 @@ final class Companion: NSObject, NSApplicationDelegate {
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.refresh() }
         RunLoop.main.add(timer, forMode: .common)
         refresh()
+    }
+
+    @objc func openDashboard() {
+        guard let settings else { return }
+        if dashboard == nil { dashboard = Dashboard(settings) }
+        dashboard?.show()
     }
 
     @objc func enable() {
