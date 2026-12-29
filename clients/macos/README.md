@@ -41,3 +41,9 @@ While listening, speech recognition runs continuously on device in short session
 Other commands send text and a temporary session ID to authenticated `POST /voice`. The core answers recognized queries and saves unmatched commands as notes. No raw audio leaves this app. The dashboard receives listening, thinking and speaking states through `POST /voice/state` with a 15-second heartbeat. It may take up to 30 seconds to show idle after disconnection.
 
 To connect an existing voice channel, route its recognized commands directly to the same bearer-authenticated endpoint with a body like `{"transcript":"next","context":{"channel":"voice","session_id":"opaque-id"},"external_id":"unique-turn-id"}`. Read `reply` in the originating client. Do not forward passwords, tokens or full conversation histories. The Mac client works independently and makes no changes to an existing voice gateway.
+
+## Optional interval reminders
+
+Add an `intervals` array to the local settings. Each rule has a stable unique `id`, a spoken `question`, an array of exact confirmation `phrases`, and a positive `initialDays` estimate. For example, use `[{"id":"filter","question":"Have you changed the filter?","phrases":["changed filter"],"initialDays":30}]`. Say the wake phrase followed by a configured confirmation to log today.
+
+The client checks the latest 1,000 interval records every five minutes while listening between 9 AM and 9 PM local time. It asks once per completion per Mac. After the second distinct date it uses the median of up to five observed gaps. Silence never counts as a completion. Duplicate confirmations on the same date share one event. These events are separate from goals.

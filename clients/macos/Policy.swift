@@ -8,6 +8,7 @@ struct Settings: Decodable {
     let tools: [String: ToolLink]?
     var wakePhrase: String? = nil
     var aliases: [String: String]? = nil
+    var intervals: [IntervalRule]? = nil
     var valid: Bool {
         let url = PERSONOS_API_URL
         let loopback = ["localhost", "127.0.0.1"].contains(url.host ?? "")

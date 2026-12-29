@@ -40,6 +40,19 @@ struct Tests {
         assert(tool.arguments(localState: duplicate) == nil)
         assert(ToolLink(url: tool.url, email: "other@example.org").arguments(localState: state) == nil)
         assert(ToolLink(url: URL(string: "http://example.org")!, email: tool.email).arguments(localState: state) == nil)
+        let rule = IntervalRule(id: "filter", question: "Changed the filter?", phrases: ["changed filter"], initialDays: 20)
+        assert(rule.matches("Changed filter."))
+        assert(!rule.matches("I have not changed filter"))
+        let formatter = dayFormatter()
+        func check(_ dates: [String], _ now: String) -> String? {
+            checkIn(rule, entries: dates.map { IntervalEntry(source: "interval", external_id: "filter/" + $0) },
+                    now: formatter.date(from: now)!)?.0
+        }
+        assert(check([], "2026-04-01") == nil)
+        assert(check(["2026-03-01"], "2026-03-20") == nil)
+        assert(check(["2026-03-01"], "2026-03-21") == "asked.filter/2026-03-01")
+        assert(check(["2026-03-01","2026-03-11","2026-03-11"], "2026-03-20") == nil)
+        assert(check(["2026-03-01","2026-03-11"], "2026-03-21") == "asked.filter/2026-03-11")
         print("Mac policy tests passed")
     }
 }

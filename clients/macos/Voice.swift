@@ -13,6 +13,16 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     private var silence: Timer?
     private var renewal: Timer?
     private var pending: URLSessionDataTask?
+    func prompt(_ message: String) -> Bool {
+        guard allowed(), state == "Listening", silence == nil, recognition != nil else { return false }
+        stop()
+        let speech = AVSpeechUtterance(string: message)
+        utterance = speech
+        state = "Speaking"
+        speaker.speak(speech)
+        return true
+    }
+
     private var tapped = false
     private var retryAfter = Date.distantPast
     var wakePhrase = "Hey personOS"
@@ -28,6 +38,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     func stop() {
         turn = UUID()
         silence?.invalidate()
+        silence = nil
         renewal?.invalidate()
         pending?.cancel()
         pending = nil

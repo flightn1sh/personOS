@@ -145,7 +145,7 @@ final class Companion: NSObject, NSApplicationDelegate {
             return
         }
         if allowed { voice.listen() } else if voice.state != "Muted" { voice.stop() }
-        if allowed { publishState() }
+        if allowed { publishState(); checkIntervals() }
         let label: String
         if settings == nil { label = "Check mac.json" }
         else if !enabled { label = "Muted" }
@@ -204,6 +204,34 @@ final class Companion: NSObject, NSApplicationDelegate {
         report?.resume()
     }
 
+    var nextIntervalCheck = Date.distantPast
+    func checkIntervals() {
+        guard let settings, let rules = settings.intervals, !rules.isEmpty,
+              voice.state == "Listening", Date() >= nextIntervalCheck else { return }
+        let hour = Calendar.current.component(.hour, from: Date())
+        guard hour >= 9 && hour < 21 else { return }
+        nextIntervalCheck = Date().addingTimeInterval(300)
+        let id = sessionID
+        let endpoint = settings.PERSONOS_API_URL.appendingPathComponent("events")
+        var request = URLRequest(url: endpoint.appending(queryItems: [
+            URLQueryItem(name: "kind", value: "interval"),
+            URLQueryItem(name: "limit", value: "1000")]))
+        request.timeoutInterval = 8
+        request.setValue("Bearer " + settings.PERSONOS_TOKEN, forHTTPHeaderField: "Authorization")
+        server.dataTask(with: request) { data, response, _ in
+            guard self.sessionID == id, self.allowed, let data,
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let entries = try? JSONDecoder().decode([IntervalEntry].self, from: data) else { return }
+            for rule in rules {
+                if let (key, question) = checkIn(rule, entries: entries, now: Date()),
+                   !UserDefaults.standard.bool(forKey: key), self.voice.prompt(question) {
+                    UserDefaults.standard.set(true, forKey: key)
+                    break
+                }
+            }
+        }.resume()
+    }
+
     func send(_ text: String, _ done: @escaping (String?) -> Void) -> URLSessionDataTask? {
         guard allowed, let settings else { return nil }
         if let key = requestedTool(text, tools: settings.tools ?? [:], aliases: settings.aliases ?? [:]) {
@@ -211,6 +239,21 @@ final class Companion: NSObject, NSApplicationDelegate {
             if reply.hasPrefix("Opening") { openingUntil = Date().addingTimeInterval(2) }
             DispatchQueue.main.async { done(reply) }
             return nil
+        }
+        if let rule = settings.intervals?.first(where: { $0.matches(text) }) {
+            var log = URLRequest(url: settings.PERSONOS_API_URL.appendingPathComponent("events"))
+            log.httpMethod = "POST"
+            log.timeoutInterval = 8
+            log.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            log.setValue("Bearer " + settings.PERSONOS_TOKEN, forHTTPHeaderField: "Authorization")
+            log.httpBody = try? JSONEncoder().encode([
+                "source": "interval", "kind": "interval", "title": rule.id,
+                "external_id": rule.id + "/" + dayFormatter().string(from: Date())])
+            let task = server.dataTask(with: log) { _, response, _ in
+                done((response as? HTTPURLResponse)?.statusCode == 200 ? "Logged for today." : "I couldn't save that.")
+            }
+            task.resume()
+            return task
         }
         var request = URLRequest(url: settings.PERSONOS_API_URL.appendingPathComponent("voice"))
         request.httpMethod = "POST"
